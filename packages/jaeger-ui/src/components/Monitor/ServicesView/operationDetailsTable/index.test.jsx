@@ -122,6 +122,22 @@ describe('<OperationTableDetails> with data', () => {
     expect(screen.getByText('0.45 req/s')).toBeInTheDocument();
   });
 
+  it('shows a zero error rate as 0%, not as a small one', () => {
+    // The backend reports 0 for every point when a service has calls but no errors.
+    const zeroPoints = serviceOpsMetrics[0].dataPoints.service_operation_error_rate.map(p => ({
+      ...p,
+      y: 0,
+    }));
+    const cloneServiceOpsMetrics = {
+      ...serviceOpsMetrics[0],
+      errRates: 0,
+      dataPoints: { ...serviceOpsMetrics[0].dataPoints, service_operation_error_rate: zeroPoints },
+    };
+    render(<OperationTableDetails {...props} data={[cloneServiceOpsMetrics]} loading={false} />);
+    expect(screen.getByText('0%')).toBeInTheDocument();
+    expect(screen.queryByText('< 0.1%')).not.toBeInTheDocument();
+  });
+
   it('render lower than 0.1 error rate', () => {
     const cloneServiceOpsMetrics = { ...serviceOpsMetrics[0] };
     cloneServiceOpsMetrics.errRates = 0.00001;
